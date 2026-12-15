@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { parseRadioLog, modelFromFileName, fileSafeModelName, type RadioLog } from '../core/csv';
-import { loadProfiles, saveProfiles, matchProfile, readRadioModel, profileFromRadio, type Profile } from '../core/profile';
+import { loadProfiles, saveProfiles, matchProfile, readRadioModel, profileFromRadio, loadChoices, saveChoices, rememberChoice, type Profile } from '../core/profile';
 
 export type PageKey = 'overview' | 'link' | 'power' | 'attitude' | 'navigation' | 'controls' | 'channels' | 'explorer' | 'profiles' | 'sd';
 export type ThemePref = 'system' | 'light' | 'dark';
@@ -29,6 +29,7 @@ export interface State {
 
 const prefTheme = (localStorage.getItem('edgetx-log-studio.theme') as ThemePref | null) ?? 'system';
 let state: State = { logs: [], page: 'overview', profiles: loadProfiles(), profileFor: {}, flightFor: {}, theme: prefTheme, navOpen: true, loading: [], sd: [] };
+let choices = loadChoices();
 const subs = new Set<() => void>();
 
 export const store = {
@@ -60,8 +61,13 @@ export async function openFiles(files: { name: string; data: () => Promise<Array
   }
   if (opened.length) {
     const flightFor = { ...state.flightFor };
-    for (const l of opened) flightFor[l.id] = l.flights.length > 1 ? longestFlight(l) : -1;
-    store.set({ logs: [...state.logs, ...opened], activeId: opened[opened.length - 1].id, flightFor, page: state.page === 'profiles' || state.page === 'sd' ? 'overview' : state.page });
+    const profileFor = { ...state.profileFor };
+    for (const l of opened) {
+      flightFor[l.id] = l.flights.length > 1 ? longestFlight(l) : -1;
+      const c = choices[l.sig];
+      if (c === null || (c && state.profiles.some((p) => p.id === c))) profileFor[l.id] = c;
+    }
+    store.set({ logs: [...state.logs, ...opened], activeId: opened[opened.length - 1].id, flightFor, profileFor, page: state.page === 'profiles' || state.page === 'sd' ? 'overview' : state.page });
   }
 }
 
@@ -93,6 +99,13 @@ export function profileOf(log: RadioLog | undefined, s: State = state): Profile 
   return matchProfile(s.profiles, log.model);
 }
 
+/** Picked by hand: kept for this file the next time it is opened. */
+export function chooseProfile(log: RadioLog, id: string | null) {
+  choices = rememberChoice(choices, log.sig, id);
+  saveChoices(choices);
+  store.set({ profileFor: { ...state.profileFor, [log.id]: id } });
+}
+
 /** Shown in the message area at the top of the page. */
 export function showError(what: string, e: unknown) {
   const error = `${what}: ${String((e as Error)?.message ?? e)}`;
@@ -117,6 +130,8 @@ export function upsertProfile(p: Profile) {
 export function deleteProfile(id: string) {
   const list = state.profiles.filter((p) => p.id !== id);
   const profileFor = Object.fromEntries(Object.entries(state.profileFor).filter(([, v]) => v !== id));
+  choices = Object.fromEntries(Object.entries(choices).filter(([, v]) => v !== id));
+  saveChoices(choices);
   commitProfiles(list, { profileFor });
 }
 

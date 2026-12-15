@@ -9,7 +9,7 @@ import {
   ArrowRotateClockwiseRegular, LocationRegular, ControlButtonRegular, BranchRegular, DataTrendingRegular, AirplaneRegular, StorageRegular, ArrowDownloadRegular,
 } from '@fluentui/react-icons';
 import iconUrl from '../assets/icon.svg';
-import { useStore, store, openFiles, closeLog, setTheme, dismissLoading, profileOf, importSd, type PageKey, type ThemePref } from './store';
+import { useStore, store, openFiles, closeLog, setTheme, dismissLoading, profileOf, importSd, chooseProfile, type PageKey, type ThemePref } from './store';
 import { APP_VERSION, initialFiles } from './platform';
 import { chartTheme, fmtTime } from '../charts/theme';
 import { ChartContext, type ChartCtx } from '../charts/ChartContext';
@@ -105,7 +105,7 @@ function LogHeader({ log, profile, flightIdx }: { log: RadioLog; profile?: Profi
       <div className={s.pickers}>
         <Dropdown size="small" aria-label="Aircraft profile" style={{ minWidth: 180 }}
           value={chosen === null ? 'No profile' : profile?.name ?? 'No profile'} selectedOptions={[chosen === null ? 'none' : profile?.id ?? 'none']}
-          onOptionSelect={(_, d) => store.set({ profileFor: { ...store.get().profileFor, [log.id]: d.optionValue === 'none' ? null : d.optionValue ?? null } })}>
+          onOptionSelect={(_, d) => chooseProfile(log, d.optionValue === 'none' ? null : d.optionValue ?? null)}>
           <Option value="none">No profile</Option>
           {profiles.map((p) => <Option key={p.id} value={p.id} text={p.name}>{p.name}</Option>)}
         </Dropdown>

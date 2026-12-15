@@ -32,7 +32,8 @@ Rows the radio wrote without telemetry (link lost, receiver off) count as missin
 
 Pick the root of the radio's SD card (with the radio connected over USB as a drive) and every model becomes a profile:
 its name, its picture from `IMAGES/`, the names of its channels and its flight phases. Its logs are listed on the
-"Logs on the SD card" page. A log opens with the profile whose model name starts its file name.
+"Logs on the SD card" page. A log opens with the profile whose model name starts its file name; a profile picked by
+hand in the log's header is remembered for that file, renamed copies included.
 
 Add the flight controller's `diff all` (INAV or Betaflight, saved as text) to a profile to see which mode each channel
 drives. Its ARM range fills the armed state where the log has no flight mode (link lost, or a firmware whose mode text

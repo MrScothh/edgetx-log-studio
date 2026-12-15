@@ -47,6 +47,37 @@ export function saveProfiles(list: Profile[]) {
   }
 }
 
+/** Log contents (RadioLog.sig) -> profile id picked by hand, null for "No profile". */
+export type Choices = Record<string, string | null>;
+const CHOICES = 'edgetx-log-studio.choices.v1';
+
+export function loadChoices(): Choices {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHOICES) ?? '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveChoices(c: Choices) {
+  try {
+    localStorage.setItem(CHOICES, JSON.stringify(c));
+  } catch {
+    // a lost choice only means picking the profile again
+  }
+}
+
+/** The newest choice goes last; the oldest ones are dropped past max. */
+export function rememberChoice(c: Choices, sig: string, id: string | null, max = 1000): Choices {
+  const next = { ...c };
+  delete next[sig];
+  next[sig] = id;
+  const keys = Object.keys(next);
+  for (const k of keys.slice(0, Math.max(0, keys.length - max))) delete next[k];
+  return next;
+}
+
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }

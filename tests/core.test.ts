@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { parseRadioLog, modelFromFileName, fileSafeModelName, lsw, textSegments } from '../src/core/csv';
-import { readRadioModel, readFcDiff, matchProfile, profileFromRadio, applyFc, channelLabel } from '../src/core/profile';
+import { parseRadioLog, modelFromFileName, fileSafeModelName, lsw, textSegments, contentSig } from '../src/core/csv';
+import { readRadioModel, readFcDiff, matchProfile, profileFromRadio, applyFc, channelLabel, rememberChoice } from '../src/core/profile';
 import { armedMask, armedSegments, fmIsArmed, guessFirmware, summarize } from '../src/core/flight';
 import { fmtTime } from '../src/charts/theme';
 
@@ -254,5 +254,21 @@ describe('names and settings', () => {
     expect(fmtTime(59.96)).toBe('1:00');
     expect(fmtTime(9.96)).toBe('0:10');
     expect(fmtTime(65.5)).toBe('1:05.5');
+  });
+});
+
+describe('profile picked by hand', () => {
+  it('follows the contents, not the file name', () => {
+    const a = parseRadioLog(INAV_LOG, 'Trainer-2026-01-10-101542.csv', 'a');
+    const b = parseRadioLog(INAV_LOG, '10.15.42 first flight.csv', 'b');
+    expect(b.sig).toBe(a.sig);
+    expect(contentSig(INAV_LOG.replace('12.3', '12.4'))).not.toBe(a.sig);
+  });
+  it('keeps the newest choices', () => {
+    let c = rememberChoice({}, 's1', 'p1', 2);
+    c = rememberChoice(c, 's2', null, 2);
+    c = rememberChoice(c, 's1', 'p2', 2);
+    c = rememberChoice(c, 's3', 'p1', 2);
+    expect(c).toEqual({ s1: 'p2', s3: 'p1' });
   });
 });

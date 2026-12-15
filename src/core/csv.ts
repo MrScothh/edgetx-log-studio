@@ -23,6 +23,7 @@ export interface Flight {
 export interface RadioLog {
   id: string;
   fileName: string;
+  sig: string;          // from the contents only, so a renamed copy of the file keeps its remembered profile
   model: string;        // model name from the file name ("Trainer-2026-01-10-101500.csv" -> "Trainer")
   startMs: number;      // wall clock of the first row (local time), NaN for radios without a clock
   t: Float64Array;      // seconds since the first row, never decreasing
@@ -114,6 +115,13 @@ function classify(keys: string[]): ColumnKind[] {
     inPots = false;
     return 'switch'; // switch names can be renamed on the radio
   });
+}
+
+/** FNV-1a of the text, with its length. */
+export function contentSig(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return `${text.length.toString(36)}-${(h >>> 0).toString(36)}`;
 }
 
 export function parseRadioLog(text: string, fileName: string, id: string): RadioLog {
@@ -208,7 +216,7 @@ export function parseRadioLog(text: string, fileName: string, id: string): Radio
     }
   }
   return {
-    id, fileName, model: modelFromFileName(fileName), startMs: ticks ? NaN : wall[0], t, durationS: n ? t[n - 1] : 0, gapS,
+    id, fileName, sig: contentSig(text), model: modelFromFileName(fileName), startMs: ticks ? NaN : wall[0], t, durationS: n ? t[n - 1] : 0, gapS,
     columns, order, lat, lon, lswHi, lswLo, flights,
   };
 }
