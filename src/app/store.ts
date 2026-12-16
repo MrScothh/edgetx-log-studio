@@ -82,6 +82,16 @@ export function closeLog(id: string) {
   store.set({ logs, activeId: state.activeId === id ? logs[logs.length - 1]?.id : state.activeId });
 }
 
+/** Moves an open log's tab to position `to` in the tab bar. */
+export function moveLog(id: string, to: number) {
+  const from = state.logs.findIndex((l) => l.id === id);
+  if (from < 0) return;
+  const logs = state.logs.slice();
+  const [log] = logs.splice(from, 1);
+  logs.splice(Math.max(0, Math.min(to, logs.length)), 0, log);
+  store.set({ logs });
+}
+
 export function dismissLoading(name: string) {
   store.set({ loading: state.loading.filter((l) => l.name !== name) });
 }

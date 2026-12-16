@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import {
   FluentProvider, webLightTheme, webDarkTheme, makeStyles, tokens, Button, Tooltip, Tab, TabList, Menu, MenuTrigger, MenuPopover, MenuList, MenuItemRadio,
   NavDrawer, NavDrawerBody, NavItem, NavSectionHeader, NavDivider, Hamburger, Title3, Caption1, Body1, Subtitle1, MessageBar, MessageBarBody, MessageBarActions,
-  Spinner, Dropdown, Option, Badge, Text, Title1,
+  Spinner, Dropdown, Option, Badge, Text, Title1, mergeClasses,
 } from '@fluentui/react-components';
 import {
   FolderOpenRegular, DismissRegular, WeatherMoonRegular, WeatherSunnyRegular, DesktopRegular, HomeRegular, CellularData1Regular, BatteryChargeRegular,
   ArrowRotateClockwiseRegular, LocationRegular, ControlButtonRegular, BranchRegular, DataTrendingRegular, AirplaneRegular, StorageRegular, ArrowDownloadRegular,
 } from '@fluentui/react-icons';
 import iconUrl from '../assets/icon.svg';
-import { useStore, store, openFiles, closeLog, setTheme, dismissLoading, profileOf, importSd, chooseProfile, type PageKey, type ThemePref } from './store';
+import { useStore, store, openFiles, closeLog, moveLog, setTheme, dismissLoading, profileOf, importSd, chooseProfile, type PageKey, type ThemePref } from './store';
 import { APP_VERSION, initialFiles } from './platform';
 import { chartTheme, fmtTime } from '../charts/theme';
 import { ChartContext, type ChartCtx } from '../charts/ChartContext';
@@ -33,6 +33,7 @@ const PAGES: { key: PageKey; label: string; icon: React.ReactElement; group: str
   { key: 'profiles', label: 'Aircraft profiles', icon: <AirplaneRegular />, group: 'Setup' },
   { key: 'sd', label: 'Logs on the SD card', icon: <StorageRegular />, group: 'Setup' },
 ];
+const TAB_MIME = 'application/x-etls-tab';
 const LOG_PAGES = new Set<PageKey>(['overview', 'link', 'power', 'attitude', 'navigation', 'controls', 'channels', 'explorer']);
 
 const useStyles = makeStyles({
@@ -41,6 +42,8 @@ const useStyles = makeStyles({
   brand: { display: 'flex', alignItems: 'center', gap: '8px', paddingRight: '8px', whiteSpace: 'nowrap', fontWeight: tokens.fontWeightSemibold, fontSize: tokens.fontSizeBase300 },
   tabs: { flexGrow: 1, minWidth: 0, overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'thin' },
   tab: { maxWidth: '280px' },
+  dropBefore: { boxShadow: `inset 2px 0 0 ${tokens.colorBrandStroke1}` },
+  dropAfter: { boxShadow: `inset -2px 0 0 ${tokens.colorBrandStroke1}` },
   tabInner: { display: 'flex', alignItems: 'center', gap: '6px' },
   tabClose: { minWidth: '20px', height: '20px', padding: 0 },
   right: { display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 },
@@ -157,6 +160,8 @@ export function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   const sdInput = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
+  const tabDrag = useRef<string | null>(null);
+  const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null);
   const ct = useMemo(() => chartTheme(dark), [dark]);
 
   useEffect(() => { document.documentElement.style.colorScheme = dark ? 'dark' : 'light'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
@@ -200,9 +205,34 @@ export function App() {
           <div className={s.tabs}>
             {logs.length > 0 && (
               <TabList size="small" selectedValue={activeId} onTabSelect={(_, d) => store.set({ activeId: d.value as string, page: LOG_PAGES.has(page) ? page : 'overview' })}>
-                {logs.map((l) => (
-                  <Tab key={l.id} value={l.id} className={s.tab}>
-                    <span className={s.tabInner} title={l.fileName}>
+                {logs.map((l, i) => (
+                  <Tab key={l.id} value={l.id} draggable
+                    className={mergeClasses(s.tab, dropAt?.id === l.id && (dropAt.after ? s.dropAfter : s.dropBefore))}
+                    onDragStart={(e) => { tabDrag.current = l.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData(TAB_MIME, l.id); }}
+                    onDragOver={(e) => {
+                      if (!tabDrag.current) return;
+                      e.preventDefault();
+                      const r = e.currentTarget.getBoundingClientRect();
+                      const after = e.clientX > r.left + r.width / 2;
+                      if (dropAt?.id !== l.id || dropAt.after !== after) setDropAt({ id: l.id, after });
+                    }}
+                    onDrop={(e) => {
+                      const id = tabDrag.current;
+                      if (!id) return;
+                      e.preventDefault(); e.stopPropagation();
+                      const from = logs.findIndex((x) => x.id === id);
+                      let to = i + (dropAt?.id === l.id && dropAt.after ? 1 : 0);
+                      if (from < to) to--;
+                      moveLog(id, to);
+                      tabDrag.current = null; setDropAt(null);
+                    }}
+                    onDragEnd={() => { tabDrag.current = null; setDropAt(null); }}
+                    onKeyDown={(e) => {
+                      if (!e.ctrlKey || !e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+                      e.preventDefault();
+                      moveLog(l.id, i + (e.key === 'ArrowLeft' ? -1 : 1));
+                    }}>
+                    <span className={s.tabInner} title={`${l.fileName}\nDrag to reorder (Ctrl+Shift+Left/Right)`}>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.fileName.replace(/\.csv$/i, '')}</span>
                       <Button as="a" size="small" appearance="transparent" className={s.tabClose} icon={<DismissRegular fontSize={12} />} aria-label={`Close ${l.fileName}`} onClick={(e) => { e.stopPropagation(); closeLog(l.id); }} />
                     </span>
