@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { makeStyles, tokens, Checkbox, Input, Caption1 } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens, Checkbox, Input, Caption1 } from '@fluentui/react-components';
 import { SearchRegular } from '@fluentui/react-icons';
 import type { RadioLog } from '../core/csv';
 import type { Profile } from '../core/profile';
@@ -14,6 +14,7 @@ import { switchLanes, logicalSwitchLanes, flightModeLane } from './lanes';
 
 const useStyles = makeStyles({
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(520px, 1fr))', gap: '16px', alignItems: 'start' },
+  single: { gridTemplateColumns: '1fr' },
   stack: { display: 'flex', flexDirection: 'column', gap: '16px' },
   cards: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))', gap: '10px' },
   card: { backgroundColor: tokens.colorNeutralBackground1, border: `1px solid ${tokens.colorNeutralStroke2}`, borderRadius: tokens.borderRadiusLarge, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '2px' },
@@ -65,11 +66,11 @@ function Cards({ sum, log }: { sum: Summary; log: RadioLog }) {
   );
 }
 
-function Plots({ specs }: { specs: (TimePlotSpec | undefined)[] }) {
+function Plots({ specs, single }: { specs: (TimePlotSpec | undefined)[]; single?: boolean }) {
   const s = useStyles();
   const list = specs.filter((x): x is TimePlotSpec => !!x);
   if (!list.length) return <div className={s.empty}>This log has none of these sensors.</div>;
-  return <div className={s.grid}>{list.map((sp) => <TimePlot key={sp.id} spec={sp} />)}</div>;
+  return <div className={mergeClasses(s.grid, single && s.single)}>{list.map((sp) => <TimePlot key={sp.id} spec={sp} />)}</div>;
 }
 
 function Explorer({ log }: { log: RadioLog }) {
@@ -162,7 +163,7 @@ export function FlightPage({ page, log, profile, sum }: { page: PageKey; log: Ra
       {page === 'controls' && (
         <Lanes title="Switches and flight mode" lanes={[...(fm ? [fm] : []), ...switchLanes(log)]} note="Positions 0, 1, 2 from top to bottom; drag to zoom, double-click to reset." />
       )}
-      <Plots specs={specs} />
+      <Plots specs={specs} single={page !== 'controls' && !!fm} />
       {page === 'controls' && logicalSwitchLanes(log).length > 0 && <Lanes title="Logical switches that changed" lanes={logicalSwitchLanes(log)} />}
     </div>
   );

@@ -20,6 +20,8 @@ import type { Profile } from '../core/profile';
 import { FlightPage } from '../pages/FlightPages';
 import { ProfilesPage, SdPage } from '../pages/ProfilesPage';
 import { modeColor } from '../pages/modes';
+import { flightModeLane } from '../pages/lanes';
+import { Lanes } from '../components/Lanes';
 
 const PAGES: { key: PageKey; label: string; icon: React.ReactElement; group: string }[] = [
   { key: 'overview', label: 'Overview', icon: <HomeRegular />, group: 'Flight' },
@@ -163,6 +165,8 @@ export function App() {
   const tabDrag = useRef<string | null>(null);
   const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null);
   const ct = useMemo(() => chartTheme(dark), [dark]);
+  // Pinned with the header so every chart reads against the flight mode; Sticks & switches has it among the switches
+  const modeStrip = useMemo(() => (raw && page !== 'controls' ? flightModeLane(raw) : undefined), [raw, page]);
 
   useEffect(() => { document.documentElement.style.colorScheme = dark ? 'dark' : 'light'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
   useEffect(() => { void initialFiles().then((f) => { if (f.length) void openFiles(f); }); }, []);
@@ -285,7 +289,10 @@ export function App() {
               {LOG_PAGES.has(page) && !active && !loading.length && <Welcome onOpen={() => fileInput.current?.click()} onSd={() => sdInput.current?.click()} />}
               {showLogPage && (
                 <ChartContext.Provider value={ctx}>
-                  <div className={s.header}><LogHeader log={active} profile={profile} flightIdx={flightIdx} /></div>
+                  <div className={s.header}>
+                    <LogHeader log={active} profile={profile} flightIdx={flightIdx} />
+                    {modeStrip && <Lanes bare lanes={[{ ...modeStrip, label: 'Mode' }]} />}
+                  </div>
                   <Subtitle1 as="h2" style={{ margin: 0 }}>{PAGES.find((p) => p.key === page)?.label}</Subtitle1>
                   <FlightPage key={`${active.id}:${flightIdx}:${page}`} page={page} log={active} profile={profile} sum={sum} />
                 </ChartContext.Provider>
