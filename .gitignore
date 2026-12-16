@@ -1,6 +1,16 @@
 node_modules/
 dist/
+dist-web/
+dist-single/
+release/
 src-tauri/target/
 src-tauri/gen/
 *.log
+.DS_Store
 .playwright-mcp/
+.claude/settings.local.json
+# radio logs and models are private flight data: never commit
+*.csv
+*.yml.bak
+# signing keys must stay outside the repository
+*.key

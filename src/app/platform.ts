@@ -1,5 +1,6 @@
 /** Platform layer: Tauri desktop shell or plain browser. */
 export const APP_VERSION = __APP_VERSION__;
+export const BUILD_TARGET = __BUILD_TARGET__;
 export const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
@@ -45,4 +46,18 @@ export async function initialFiles(): Promise<{ name: string; data: () => Promis
       return r instanceof ArrayBuffer ? r : new Uint8Array(r).buffer;
     },
   }));
+}
+
+// ---------------------------------------------------------------- updates (desktop)
+export interface UpdateInfo { available: boolean; current: string; version?: string; notes?: string; date?: string; error?: string; repo?: string }
+
+export async function checkForUpdate(): Promise<UpdateInfo> {
+  if (!isTauri) return { available: false, current: APP_VERSION, error: 'Updates are handled by the desktop app only.' };
+  try { return await invoke<UpdateInfo>('check_update'); } catch (e) { return { available: false, current: APP_VERSION, error: String(e) }; }
+}
+
+export async function installUpdate(onProgress: (done: number, total?: number) => void): Promise<void> {
+  const { listen } = await import('@tauri-apps/api/event');
+  const un = await listen<{ done: number; total?: number }>('update-progress', (e) => onProgress(e.payload.done, e.payload.total));
+  try { await invoke('install_update'); } finally { un(); }
 }

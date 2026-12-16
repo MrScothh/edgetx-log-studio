@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import {
   FluentProvider, webLightTheme, webDarkTheme, makeStyles, tokens, Button, Tooltip, Tab, TabList, Menu, MenuTrigger, MenuPopover, MenuList, MenuItemRadio,
   NavDrawer, NavDrawerBody, NavItem, NavSectionHeader, NavDivider, Hamburger, Title3, Caption1, Body1, Subtitle1, MessageBar, MessageBarBody, MessageBarActions,
-  Spinner, Dropdown, Option, Badge, Text, Title1, mergeClasses,
+  Spinner, Dropdown, Option, Badge, Title1, mergeClasses,
 } from '@fluentui/react-components';
 import {
   FolderOpenRegular, DismissRegular, WeatherMoonRegular, WeatherSunnyRegular, DesktopRegular, HomeRegular, CellularData1Regular, BatteryChargeRegular,
@@ -10,7 +10,8 @@ import {
 } from '@fluentui/react-icons';
 import iconUrl from '../assets/icon.svg';
 import { useStore, store, openFiles, closeLog, moveLog, setTheme, dismissLoading, profileOf, importSd, chooseProfile, type PageKey, type ThemePref } from './store';
-import { APP_VERSION, initialFiles } from './platform';
+import { APP_VERSION, BUILD_TARGET, initialFiles, isTauri } from './platform';
+import { UpdateButton } from './Updates';
 import { chartTheme, fmtTime } from '../charts/theme';
 import { ChartContext, type ChartCtx } from '../charts/ChartContext';
 import { timeSync } from '../charts/timeSync';
@@ -143,6 +144,7 @@ function Welcome({ onOpen, onSd }: { onOpen: () => void; onSd: () => void }) {
         <Button size="large" icon={<FolderOpenRegular />} onClick={onOpen}>Open log files</Button>
       </div>
       <Caption1 className={s.meta}>Or drop .csv logs anywhere in this window.</Caption1>
+      <Caption1 className={s.meta}>EdgeTX Log Studio {APP_VERSION} · {BUILD_TARGET === 'desktop' ? 'desktop' : BUILD_TARGET === 'pwa' ? 'web app' : 'single-file web app'}</Caption1>
     </div>
   );
 }
@@ -246,6 +248,7 @@ export function App() {
             )}
           </div>
           <div className={s.right}>
+            {isTauri && <UpdateButton />}
             <Menu>
               <MenuTrigger disableButtonEnhancement>
                 <Tooltip content="Theme" relationship="label"><Button appearance="subtle" icon={themeIcon} /></Tooltip>
@@ -308,7 +311,6 @@ export function App() {
             </div>
           </div>
         )}
-        <Text style={{ display: 'none' }}>{APP_VERSION}</Text>
       </div>
     </FluentProvider>
   );

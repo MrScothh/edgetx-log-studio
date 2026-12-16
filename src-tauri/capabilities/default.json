@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: core APIs only (the save dialog opens from Rust)",
+  "description": "Main window: core APIs and update events (the save dialog and the updater run in Rust)",
   "windows": ["main"],
   "permissions": ["core:default"]
 }

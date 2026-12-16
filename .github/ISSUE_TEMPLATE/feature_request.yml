@@ -1,0 +1,20 @@
+name: Feature request
+description: A chart, page or improvement you would like to see
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to see or change, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Log columns or radio settings involved
+      placeholder: "RxBt, Curr, GPS, a logical switch, a radio or firmware that writes other columns ..."
+  - type: textarea
+    id: judge
+    attributes:
+      label: How would you check the result?
+      description: What it should show, and what you would compare it with.
