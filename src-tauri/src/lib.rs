@@ -78,7 +78,7 @@ async fn check_update(app: tauri::AppHandle, pending: State<'_, PendingUpdate>) 
             *pending.0.lock().unwrap() = Some(u);
         }
         Ok(None) => {}
-        Err(e) => info.error = Some(format!("{REPO}: {e}")),
+        Err(e) => info.error = Some(format!("No update information from {REPO} (offline, or no release yet): {e}")),
     }
     Ok(info)
 }
